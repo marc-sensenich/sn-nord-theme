@@ -11,7 +11,7 @@ const DESCRIPTION =
 const VERSION = process.env.SN_THEME__VERSION || "latest";
 const CSS_URL =
   process.env.SN_THEME__CSS_URL ||
-  `https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${GIT_REF}/dist/dist.css`;
+  `https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${GIT_REF}/src/main.css`;
 const DOWNLOAD_URL =
   process.env.SN_THEME__DOWNLOAD_URL ||
   `https://github.com/marc-sensenich/sn-nord-theme/archive/refs/${GIT_REF_TYPE}/${GIT_REF}.zip`;
