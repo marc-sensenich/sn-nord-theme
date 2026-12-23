@@ -8,9 +8,12 @@ on:
       - src/main.css
   workflow_dispatch:
     inputs:
-        ref:
-          description: The branch, tag or SHA to checkout.
-          required: false
+      ref:
+        description: The branch, tag or SHA to checkout.
+        required: false
+permissions:
+  contents: write
+
 jobs:
   tag:
     runs-on: ubuntu-latest
@@ -18,7 +21,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.inputs.ref }}
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
 
       - name: Generate GitHub App token
         uses: actions/create-github-app-token@v3.5.0
@@ -28,19 +32,38 @@ jobs:
           private-key: ${{ secrets.GHA_ACTOR_PRIVATE_KEY }}
 
       - name: Automated version bump
-        id: version-bump
-        uses: phips28/gh-action-bump-version@v11.0.7
-        with:
-          tag-prefix: ''
-          commit-message: Release version {{version}}
+        id: version
         env:
-          # From https://docs.github.com/en/developers/apps/building-github-apps/authenticating-with-github-apps#http-based-git-access-by-an-installation
-          GITHUB_ACTOR: x-access-token
-          GITHUB_TOKEN: ${{ steps.github-app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.github-app-token.outputs.token }}
+        shell: bash
+        run: |
+          git fetch --tags origin
 
-      - name: Remove 'v' prefix from version-bump tag
-        id: version-bump-without-v-prefix
-        run: echo "value=$(echo ${{ steps.version-bump.outputs.newTag }} | tr -d v)" >> $GITHUB_OUTPUT
+          LATEST_TAG=$(git tag --list '[0-9]*' --sort=-v:refname \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sed -n '1p')
+
+          if [[ -z "$LATEST_TAG" ]]; then
+            MAJOR=0
+            MINOR=0
+            PATCH=0
+          else
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$LATEST_TAG"
+          fi
+
+          PATCH=$((PATCH + 1))
+          VERSION="${MAJOR}.${MINOR}.${PATCH}"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "new_tag=$VERSION" >> "$GITHUB_OUTPUT"
+
+          echo "Creating release $VERSION"
+
+          git config http.https://github.com/.extraheader \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+
+          git tag "$VERSION"
+          git push origin "$VERSION"
 
       - name: Checkout gh-pages
         uses: actions/checkout@v7.0.1
@@ -53,9 +76,9 @@ jobs:
           SN_THEME__IDENTIFIER: com.marc-sensenich.sn-nord-theme
           SN_THEME__NAME: Nord
           SN_THEME__DESCRIPTION: An arctic, north-bluish clean and elegant Standard Notes theme.
-          SN_THEME__VERSION: ${{ steps.version-bump-without-v-prefix.outputs.value }}
-          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version-bump.outputs.newTag }}/dist/dist.css
-          SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version-bump.outputs.newTag }}.zip
+          SN_THEME__VERSION: ${{ steps.version.outputs.version }}
+          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version.outputs.new_tag }}/dist/dist.css
+          SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version.outputs.new_tag }}.zip
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
         run: |
           mkdir -p gh-pages
@@ -64,6 +87,6 @@ jobs:
       - name: Update gh-pages with latest ext.json file
         uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
-          commit_message: "Release version ${{ steps.version-bump.outputs.newTag }}"
+          commit_message: "Release version ${{ steps.version.outputs.new_tag }}"
           file_pattern: ext.json
           repository: gh-pages
