@@ -48,7 +48,7 @@ jobs:
           SN_THEME__NAME: Nord
           SN_THEME__DESCRIPTION: An arctic, north-bluish clean and elegant Standard Notes theme.
           SN_THEME__VERSION: ${{ steps.version.outputs.version }}
-          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version.outputs.tag }}/src/main.css
+          SN_THEME__CSS_URL: https://marc-sensenich.github.io/sn-nord-theme/src/main.css
           SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version.outputs.tag }}.zip
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
           SN_THEME__MARKETING_URL: https://github.com/marc-sensenich/sn-nord-theme#readme
@@ -59,7 +59,9 @@ jobs:
         uses: softprops/action-gh-release@v3.1.0
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          files: ext.json
           draft: false
           prerelease: false
           generate_release_notes: true
+          files: |
+            ext.json
+            src/main.css
