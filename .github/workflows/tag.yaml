@@ -23,6 +23,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Generate GitHub App token
         uses: actions/create-github-app-token@v3.5.0
