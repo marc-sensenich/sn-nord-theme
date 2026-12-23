@@ -83,7 +83,7 @@ jobs:
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
         run: |
           mkdir -p gh-pages
-          node scripts/generate-ext.js > gh-pages/ext.json
+          node utils/generate-ext-json.js > gh-pages/ext.json
 
       - name: Update gh-pages with latest ext.json file
         uses: stefanzweifel/git-auto-commit-action@v7.3.1

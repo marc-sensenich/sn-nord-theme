@@ -53,7 +53,7 @@ jobs:
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
           SN_THEME__MARKETING_URL: https://github.com/marc-sensenich/sn-nord-theme#readme
         run: |
-          node scripts/generate-ext.js > ext.json
+          node utils/generate-ext-json.js > ext.json
 
       - name: Release
         uses: softprops/action-gh-release@v3.1.0
