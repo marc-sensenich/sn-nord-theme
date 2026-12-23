@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - dist/dist.css
+      - src/main.css
   workflow_dispatch:
     inputs:
         ref:
@@ -16,12 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.event.inputs.ref }}
 
       - name: Generate GitHub App token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@v3.5.0
         id: github-app-token
         with:
           app-id: ${{ secrets.GHA_ACTOR_APP_ID }}
@@ -43,31 +43,26 @@ jobs:
         run: echo "value=$(echo ${{ steps.version-bump.outputs.newTag }} | tr -d v)" >> $GITHUB_OUTPUT
 
       - name: Checkout gh-pages
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           ref: gh-pages
           path: gh-pages
 
       - name: Generate release ext.json file
-        uses: marc-sensenich/sn-extension-description-action@v1
-        with:
-          identifier: com.marc-sensenich.sn-nord-theme
-          name: Nord
-          description: An arctic, north-bluish clean and elegant Standard Notes theme.
-          content_type: SN|Theme
-          area: themes
-          version: ${{ steps.version-bump-without-v-prefix.outputs.value }}
-          url: https://cdn.jsdelivr.net/gh/marc-sensenich/sn-nord-theme@${{ steps.version-bump.outputs.newTag }}/dist/dist.css
-          download_url: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version-bump.outputs.newTag }}.zip
-          latest_url: https://marc-sensenich.github.io/sn-nord-theme/ext.json
-          marketing_url: https://github.com/marc-sensenich/sn-nord-theme#readme
-          dock_icon_background_color: '#88C0D0'
-          dock_icon_foreground_color: '#88C0D0'
-          dock_icon_border_color: '#88C0D0'
-          output_path: gh-pages/ext.json
+        env:
+          SN_THEME__IDENTIFIER: com.marc-sensenich.sn-nord-theme
+          SN_THEME__NAME: Nord
+          SN_THEME__DESCRIPTION: An arctic, north-bluish clean and elegant Standard Notes theme.
+          SN_THEME__VERSION: ${{ steps.version-bump-without-v-prefix.outputs.value }}
+          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version-bump.outputs.newTag }}/dist/dist.css
+          SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version-bump.outputs.newTag }}.zip
+          SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
+        run: |
+          mkdir -p gh-pages
+          node scripts/generate-ext.js > gh-pages/ext.json
 
       - name: Update gh-pages with latest ext.json file
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: "Release version ${{ steps.version-bump.outputs.newTag }}"
           file_pattern: ext.json
