@@ -72,6 +72,11 @@ jobs:
           ref: gh-pages
           path: gh-pages
 
+      - name: Copy src/main.css to gh-pages
+        run: |
+          mkdir -p gh-pages/src
+          cp src/main.css gh-pages/src/main.css
+
       - name: Generate release ext.json file
         env:
           SN_THEME__IDENTIFIER: com.marc-sensenich.sn-nord-theme
@@ -85,7 +90,7 @@ jobs:
           mkdir -p gh-pages
           node utils/generate-ext-json.js > gh-pages/ext.json
 
-      - name: Update gh-pages with latest ext.json file
+      - name: Update gh-pages with latest ext.json and src/main.css file
         uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: "Release version ${{ steps.version.outputs.new_tag }}"
