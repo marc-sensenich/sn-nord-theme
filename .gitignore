@@ -1,4 +1,4 @@
 *
 !.gitignore
 !ext.json
-!src/main.css
+!/src/main.css
