@@ -9,6 +9,10 @@ on:
       ref:
         description: The tag to checkout.
         required: false
+        type: string
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -16,20 +20,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.inputs.ref }}
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
 
-      - name: Remove 'v' prefix from tag
-        id: tag-without-v-prefix
-        run: echo "value=$(echo ${{ github.event.inputs.ref || github.ref_name }} | tr -d v)" >> $GITHUB_OUTPUT
+      - name: Determine release version
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.ref || github.ref_name }}
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $RELEASE_TAG"
+            exit 1
+          fi
+
+          VERSION="${RELEASE_TAG#v}"
+
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          echo "Release tag: $RELEASE_TAG"
+          echo "Release version: $VERSION"
 
       - name: Generate release ext.json file
         env:
           SN_THEME__IDENTIFIER: com.marc-sensenich.sn-nord-theme
           SN_THEME__NAME: Nord
           SN_THEME__DESCRIPTION: An arctic, north-bluish clean and elegant Standard Notes theme.
-          SN_THEME__VERSION: ${{ steps.tag-without-v-prefix.outputs.value }}
-          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ github.event.inputs.ref || github.ref_name }}/dist/dist.css
-          SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ github.event.inputs.ref || github.ref_name }}.zip
+          SN_THEME__VERSION: ${{ steps.version.outputs.version }}
+          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version.outputs.tag }}/dist/dist.css
+          SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version.outputs.tag }}.zip
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
           SN_THEME__MARKETING_URL: https://github.com/marc-sensenich/sn-nord-theme#readme
         run: |
@@ -38,9 +58,8 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v3.1.0
         with:
-          tag_name: ${{ github.event.inputs.ref || github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
           files: ext.json
           draft: false
           prerelease: false
           generate_release_notes: true
-
