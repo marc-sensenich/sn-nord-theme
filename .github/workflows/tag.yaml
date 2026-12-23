@@ -78,7 +78,7 @@ jobs:
           SN_THEME__NAME: Nord
           SN_THEME__DESCRIPTION: An arctic, north-bluish clean and elegant Standard Notes theme.
           SN_THEME__VERSION: ${{ steps.version.outputs.version }}
-          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version.outputs.new_tag }}/dist/dist.css
+          SN_THEME__CSS_URL: https://raw.githubusercontent.com/marc-sensenich/sn-nord-theme/${{ steps.version.outputs.new_tag }}/src/main.css
           SN_THEME__DOWNLOAD_URL: https://github.com/marc-sensenich/sn-nord-theme/archive/refs/tags/${{ steps.version.outputs.new_tag }}.zip
           SN_THEME__LATEST_URL: https://marc-sensenich.github.io/sn-nord-theme/ext.json
         run: |
